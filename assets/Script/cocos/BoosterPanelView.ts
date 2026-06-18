@@ -43,11 +43,27 @@ export default class BoosterPanelView extends cc.Component {
         if (this.teleportButton) {
             this.teleportButton.interactable = snapshot.teleportCount > 0;
         }
-        if (this.bombHighlight) {
-            this.bombHighlight.active = snapshot.activeBooster === "bomb";
+        this.setHighlight(this.bombHighlight, snapshot.activeBooster === "bomb");
+        this.setHighlight(this.teleportHighlight, snapshot.activeBooster === "teleport");
+    }
+
+    // Toggles a highlight node and runs a looping pulse while it is active.
+    private setHighlight(node: cc.Node, active: boolean): void {
+        if (!node || node.active === active) {
+            return;
         }
-        if (this.teleportHighlight) {
-            this.teleportHighlight.active = snapshot.activeBooster === "teleport";
+        node.active = active;
+        cc.Tween.stopAllByTarget(node);
+        node.scale = 1;
+        node.opacity = 255;
+        if (active) {
+            cc.tween(node)
+                .repeatForever(
+                    cc.tween()
+                        .to(0.5, { scale: 1.12, opacity: 180 }, { easing: "sineInOut" })
+                        .to(0.5, { scale: 1, opacity: 255 }, { easing: "sineInOut" }),
+                )
+                .start();
         }
     }
 }

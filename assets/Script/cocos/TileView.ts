@@ -14,11 +14,10 @@ export default class TileView extends cc.Component {
 
     init(tile: TileModel, pos: Position, spriteFrame: cc.SpriteFrame): void {
         this.tileId = tile.id;
-        this.row = pos.row;
-        this.col = pos.col;
         this.sprite.spriteFrame = spriteFrame;
         this.node.scale = 1;
         this.node.opacity = 255;
+        this.setGridPosition(pos);
     }
 
     getTileId(): number {
@@ -32,6 +31,8 @@ export default class TileView extends cc.Component {
     setGridPosition(pos: Position): void {
         this.row = pos.row;
         this.col = pos.col;
+        // Upper rows must draw in front to cover the pseudo-3D base of lower tiles.
+        this.node.zIndex = -pos.row;
     }
 
     setSelected(value: boolean): void {
@@ -50,7 +51,7 @@ export default class TileView extends cc.Component {
     playMoveTo(localPos: cc.Vec2): Promise<void> {
         return new Promise<void>((resolve) => {
             cc.tween(this.node)
-                .to(0.2, { position: cc.v3(localPos.x, localPos.y, 0) }, { easing: "quadIn" })
+                .to(0.3, { position: cc.v3(localPos.x, localPos.y, 0) }, { easing: "bounceOut" })
                 .call(() => resolve())
                 .start();
         });
@@ -61,7 +62,7 @@ export default class TileView extends cc.Component {
         this.node.opacity = 255;
         return new Promise<void>((resolve) => {
             cc.tween(this.node)
-                .to(0.25, { position: cc.v3(toPos.x, toPos.y, 0) }, { easing: "quadIn" })
+                .to(0.35, { position: cc.v3(toPos.x, toPos.y, 0) }, { easing: "bounceOut" })
                 .call(() => resolve())
                 .start();
         });

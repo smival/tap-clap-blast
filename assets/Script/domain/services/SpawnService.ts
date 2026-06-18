@@ -18,17 +18,17 @@ export class SpawnService {
                 }
             }
 
-            let spawnIndex = 0;
             for (let row = 0; row < board.rows; row++) {
                 if (board.getTile({ row, col })) {
                     continue;
                 }
                 const tile = this.factory.createRandomTile();
                 board.setTile({ row, col }, tile);
-                // Virtual start above the board, ordered so higher cells fall further.
-                const from = { row: row - emptyCount + spawnIndex, col };
+                // Empty cells are contiguous at the top after gravity, so each new
+                // tile starts `emptyCount` rows above its target. This keeps the
+                // spawned column contiguous and falling a uniform distance.
+                const from = { row: row - emptyCount, col };
                 spawns.push({ tile, from, to: { row, col } });
-                spawnIndex++;
             }
         }
 

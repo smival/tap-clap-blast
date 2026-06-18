@@ -8,8 +8,8 @@
   "premultiplyAlpha": false,
   "genMipmaps": false,
   "packable": true,
-  "width": 272,
-  "height": 258,
+  "width": 136,
+  "height": 129,
   "platformSettings": {},
   "subMetas": {
     "bg_frame_play": {
@@ -24,14 +24,14 @@
       "offsetY": 0,
       "trimX": 0,
       "trimY": 0,
-      "width": 272,
-      "height": 258,
-      "rawWidth": 272,
-      "rawHeight": 258,
-      "borderTop": 0,
-      "borderBottom": 0,
-      "borderLeft": 0,
-      "borderRight": 0,
+      "width": 136,
+      "height": 129,
+      "rawWidth": 136,
+      "rawHeight": 129,
+      "borderTop": 50,
+      "borderBottom": 52,
+      "borderLeft": 45,
+      "borderRight": 45,
       "subMetas": {}
     }
   }

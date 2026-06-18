@@ -68,6 +68,9 @@ export default class GameScene extends cc.Component {
         }
         const result = this.controller.handleTileClick(pos);
         if (!result.valid) {
+            if (result.failReason) {
+                cc.warn("Move rejected:", result.failReason);
+            }
             return;
         }
         this.busy = true;

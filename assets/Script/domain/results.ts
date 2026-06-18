@@ -49,10 +49,24 @@ export interface GameSnapshot {
     status: GameStatus;
 }
 
+// Why an action was rejected. Set only when MoveResult.valid === false.
+// - tapOutside: click landed outside the board bounds
+// - noCluster: blast group smaller than the minimum size
+// - gameOver: game already finished (win/lose)
+// - emptyCell: acted on an empty cell (e.g. teleport on a hole)
+// - noTilesAffected: booster area contained no tiles (e.g. bomb in empty zone)
+export type MoveFailReason =
+    | "tapOutside"
+    | "noCluster"
+    | "gameOver"
+    | "emptyCell"
+    | "noTilesAffected";
+
 // Describes everything that happened during a single action so the view
 // can animate it. `snapshot` carries the resulting state (avoids field dups).
 export interface MoveResult {
     valid: boolean;
+    failReason?: MoveFailReason;
     removed: RemovedTile[];
     moved: TileMove[];
     spawned: TileSpawn[];

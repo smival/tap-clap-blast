@@ -3,7 +3,7 @@ import { BoardModel } from "../domain/BoardModel";
 import { Position, positionsEqual } from "../domain/Position";
 import { BoosterMode } from "../domain/BoosterMode";
 import { GameStatus } from "../domain/GameStatus";
-import { GameSnapshot, MoveResult, TileMove } from "../domain/results";
+import { GameSnapshot, MoveResult, MoveFailReason, TileMove } from "../domain/results";
 import { TileFactory } from "../domain/services/TileFactory";
 import { ClusterFinder } from "../domain/services/ClusterFinder";
 import { BoardMutator } from "../domain/services/BoardMutator";
@@ -67,7 +67,10 @@ export class GameController {
 
     handleTileClick(pos: Position): MoveResult {
         if (this.status !== "playing") {
-            return this.invalidResult();
+            return this.invalidResult("gameOver");
+        }
+        if (!this.board.isInside(pos)) {
+            return this.invalidResult("tapOutside");
         }
         if (this.activeBooster === "bomb") {
             return this.processBomb(pos);
@@ -120,7 +123,7 @@ export class GameController {
     private processBlast(pos: Position): MoveResult {
         const cluster = this.clusterFinder.findCluster(this.board, pos);
         if (cluster.length < this.config.minClusterSize) {
-            return this.invalidResult();
+            return this.invalidResult("noCluster");
         }
 
         this.movesLeft--;
@@ -141,7 +144,7 @@ export class GameController {
         const area = this.booster.getBombArea(this.board, pos, this.config.bombRadius);
         const removed = this.mutator.removeTiles(this.board, area);
         if (removed.length === 0) {
-            return this.invalidResult();
+            return this.invalidResult("noTilesAffected");
         }
 
         this.bombCount--;
@@ -160,7 +163,7 @@ export class GameController {
 
     private processTeleport(pos: Position): MoveResult {
         if (!this.board.getTile(pos)) {
-            return this.invalidResult();
+            return this.invalidResult("emptyCell");
         }
 
         // First selection: remember and let the view highlight it.
@@ -232,9 +235,10 @@ export class GameController {
         };
     }
 
-    private invalidResult(): MoveResult {
+    private invalidResult(failReason: MoveFailReason): MoveResult {
         return {
             valid: false,
+            failReason,
             removed: [],
             moved: [],
             spawned: [],
