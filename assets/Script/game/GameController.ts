@@ -1,4 +1,5 @@
 import { GameConfig } from "../config/GameConfig";
+import { SeededRandom } from "../util/SeededRandom";
 import { BoardModel } from "../domain/BoardModel";
 import { Position, positionsEqual } from "../domain/Position";
 import { BoosterMode } from "../domain/BoosterMode";
@@ -28,7 +29,7 @@ export class GameController {
     private readonly spawn: SpawnService;
     private readonly score: ScoreService;
     private readonly booster = new BoosterService();
-    private readonly shuffler = new ShuffleService();
+    private shuffler: ShuffleService;
     private readonly winLose = new WinLoseService();
 
     private board: BoardModel;
@@ -41,11 +42,13 @@ export class GameController {
     private shuffleCount = 0;
     private status: GameStatus = "playing";
 
-    constructor(config: GameConfig) {
+    constructor(config: GameConfig, seed: number) {
         this.config = config;
-        this.factory = new TileFactory(config.colors);
+        const rng = new SeededRandom(seed);
+        this.factory = new TileFactory(config.colors, rng);
         this.spawn = new SpawnService(this.factory);
         this.score = new ScoreService(config.scorePerTile);
+        this.shuffler = new ShuffleService(rng);
         this.board = new BoardModel(config.rows, config.cols);
     }
 

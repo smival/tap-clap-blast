@@ -2,10 +2,13 @@ import { BoardModel } from "../BoardModel";
 import { Position } from "../Position";
 import { TileModel } from "../TileModel";
 import { TileMove } from "../results";
+import { SeededRandom } from "../../util/SeededRandom";
 
 // Randomly redistributes existing tiles across their cells.
 // Tile ids are preserved so the view animates them as moves.
 export class ShuffleService {
+    constructor(private readonly rng: SeededRandom) {}
+
     shuffle(board: BoardModel): TileMove[] {
         const tiles: TileModel[] = [];
         const positions: Position[] = [];
@@ -24,7 +27,7 @@ export class ShuffleService {
 
         // Fisher-Yates over the tile array.
         for (let i = tiles.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
+            const j = this.rng.int(0, i);
             const tmp = tiles[i];
             tiles[i] = tiles[j];
             tiles[j] = tmp;

@@ -1,82 +1,99 @@
 # Tap-Clap Blast
 
-A Blast puzzle prototype built with **Cocos Creator 2.4.11** (compatible with 2.4.x) and **TypeScript**.
-No physics engine is used.
+Прототип игры в жанре «головоломка с механикой Blast», реализованный на **Cocos Creator 2.4.11** и **TypeScript**.
+Физический движок не используется.
 
-## Implemented
+**Демо:** https://smival.github.io/tap-clap-blast/
 
-- Blast core mechanic (click a tile -> burn the connected same-color group)
-- Score and remaining moves
-- Win / lose conditions
-- Gravity and refill (tiles fall down, empty cells refill from the top)
-- Bomb booster (removes tiles in a square radius R)
-- Teleport booster (swaps two selected tiles)
-- Auto-shuffle up to 3 times when no moves are available (then lose)
-- Logic / view separation
-- Web build for desktop and mobile
+## Что реализовано
 
-## Architecture
+- Основная механика Blast: клик по тайлу — сгорает вся связная группа одного цвета
+- Подсчёт очков и оставшихся ходов
+- Условия победы и поражения
+- Гравитация и рефилл (тайлы падают вниз, пустые клетки заполняются сверху)
+- Бустер «Бомба» — сжигает тайлы в радиусе R вокруг клика
+- Бустер «Телепорт» — меняет два выбранных тайла местами
+- Авто-перемешивание поля до 3 раз, если нет возможных ходов (затем проигрыш)
+- Детерминированная генерация через числовой seed (параметр `?seed=` в URL)
+- Разделение игровой логики и отображения
+- Web-сборка для десктопа и мобильных браузеров
 
-Game logic is separated from the Cocos rendering layer:
+## Архитектура
+
+Игровая логика полностью отделена от слоя Cocos:
 
 ```
-Pure domain logic  ->  GameController (application)  ->  Cocos View / Animator
+Доменная логика  ->  GameController (приложение)  ->  Cocos View / Animator
 ```
 
-- **Domain layer** (`assets/Script/domain`, `assets/Script/config`, `assets/Script/game`)
-  does not depend on `cc.Node`, `cc.Component` or any Cocos API. It owns board state,
-  cluster search, remove/gravity/spawn, score, moves, boosters, shuffle and win/lose.
-- **Cocos layer** (`assets/Script/cocos`) is responsible only for rendering, input,
-  animations, HUD, popup and adaptive layout.
-- `GameController` returns a `MoveResult` (pure data describing removed / moved / spawned /
-  swapped / shuffled tiles + a `GameSnapshot`), which the view animates.
+- **Доменный слой** (`assets/Script/domain`, `assets/Script/config`, `assets/Script/game`)
+  не зависит от `cc.Node`, `cc.Component` и любого Cocos API. Управляет состоянием доски,
+  поиском кластеров, удалением/гравитацией/спавном, очками, ходами, бустерами, перемешиванием и логикой победы/поражения.
+- **Слой Cocos** (`assets/Script/cocos`) отвечает только за отрисовку, ввод,
+  анимации, HUD, попап и адаптивную раскладку.
+- `GameController` возвращает `MoveResult` (чистые данные: убранные/перемещённые/заспавненные/
+  обменянные/перемешанные тайлы + `GameSnapshot`), по которым view строит анимацию.
 
-### Folder structure
+### Структура папок
 
 ```
 assets/Script/
   config/   GameConfig.ts
-  domain/   models + results + services/ (ClusterFinder, BoardMutator, GravityService,
+  domain/   модели + results + services/ (ClusterFinder, BoardMutator, GravityService,
             SpawnService, ScoreService, BoosterService, ShuffleService, WinLoseService, TileFactory)
   game/     GameController.ts
+  util/     SeededRandom.ts, SeedService.ts
   cocos/    GameScene, BoardView, TileView, BoardAnimator, HudView,
             BoosterPanelView, PopupView, AssetRefs, GridLayout
 ```
 
-## Booster rules
+## Правила бустеров
 
-Boosters do **NOT** consume a regular move. Bomb and Teleport only decrement their own
-counters (`bombCount` / `teleportCount`). `movesLeft` decreases only on a normal blast click.
+Бустеры **не** расходуют обычный ход. Бомба и Телепорт уменьшают только свои счётчики
+(`bombCount` / `teleportCount`). `movesLeft` уменьшается только при обычном взрыве кластера.
 
-## Configuration
+## Детерминированный seed
 
-All tuning lives in `assets/Script/config/GameConfig.ts` (`DEFAULT_GAME_CONFIG`):
-board size, colors, `movesLimit`, `targetScore`, `minClusterSize`, `bombRadius`,
-booster counts, `maxShuffleCount`, `scorePerTile`.
+Игра поддерживает воспроизводимую генерацию через параметр `seed` в URL.
 
-## How to run
+```
+?seed=12345
+```
 
-1. Open the project in **Cocos Creator 2.4.11**.
-2. Wire the scene (see "Editor setup" below) and open the game scene.
-3. Press **Play** in the editor, or build for web.
+- Одинаковый seed всегда даёт одинаковое начальное поле.
+- Открытие без `?seed=` автоматически генерирует seed и добавляет его в URL через
+  `window.history.replaceState` — страницу можно обновить или поделиться ссылкой.
+- Вся случайная генерация тайлов (начальное поле, рефилл, перемешивание) использует
+  `SeededRandom` (LCG) вместо `Math.random()`.
+- **Ограничение:** seed не хранит состояние всей партии. Игра воспроизводима только при
+  одинаковом seed + одинаковом config + одинаковой последовательности действий игрока.
 
-## How to build
+## Конфигурация
 
-1. **Project > Build** (or the Build menu).
+Все параметры находятся в `assets/Script/config/GameConfig.ts` (`DEFAULT_GAME_CONFIG`):
+размер поля, цвета, `movesLimit`, `targetScore`, `minClusterSize`, `bombRadius`,
+счётчики бустеров, `maxShuffleCount`, `scorePerTile`.
+
+## Как запустить
+
+1. Открыть проект в **Cocos Creator 2.4.11**.
+2. Привязать ноды сцены к компонентам и открыть игровую сцену.
+3. Нажать **Play** в редакторе или собрать web-сборку.
+
+## Как собрать
+
+1. **Project → Build**.
 2. Platform: **Web Mobile**.
-3. Build. Output goes to `build/web-mobile`.
+3. Результат — в `build/web-mobile`.
 
-## Deploy (GitHub Pages)
+## Деплой (GitHub Pages)
 
-1. Build Web Mobile.
-2. Publish the contents of `build/web-mobile` to a `gh-pages` branch (or `/docs`).
-3. Cocos web builds use relative asset paths, so serving from a project subpath
-   (`https://<user>.github.io/<repo>/`) works. If assets 404, make sure the build
-   was published at the site root of the branch (no extra nested folder).
+1. Собрать Web Mobile.
+2. Опубликовать содержимое `build/web-mobile` в ветку `gh-pages`.
+3. Cocos использует относительные пути к ресурсам, поэтому раздача из подпапки
+   (`https://<user>.github.io/<repo>/`) работает корректно.
 
-Deployed link: _TBD_
+## Заметки
 
-## Notes
-
-- No physics engine is used; all motion is `cc.tween` based.
-- Neighbours are 4-directional only (up / down / left / right).
+- Физический движок не используется; все движения — через `cc.tween`.
+- Соседство тайлов — 4-направленное (вверх/вниз/влево/вправо).

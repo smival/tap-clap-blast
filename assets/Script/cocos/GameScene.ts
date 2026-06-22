@@ -1,6 +1,7 @@
 import { DEFAULT_GAME_CONFIG } from "../config/GameConfig";
 import { Position } from "../domain/Position";
 import { GameController } from "../game/GameController";
+import { SeedService } from "../util/SeedService";
 import BoardView from "./BoardView";
 import { BoardAnimator } from "./BoardAnimator";
 import HudView from "./HudView";
@@ -17,13 +18,18 @@ export default class GameScene extends cc.Component {
     @property(HudView) hudView: HudView = null;
     @property(PopupView) popupView: PopupView = null;
     @property(BoosterPanelView) boosterPanel: BoosterPanelView = null;
+    @property(cc.Label) seedLabel: cc.Label = null;
 
     private controller: GameController = null;
     private animator: BoardAnimator = null;
     private busy = false;
 
     onLoad(): void {
-        this.controller = new GameController(DEFAULT_GAME_CONFIG);
+        const seed = SeedService.resolve();
+        this.controller = new GameController(DEFAULT_GAME_CONFIG, seed);
+        if (this.seedLabel) {
+            this.seedLabel.string = `Seed: ${seed}`;
+        }
         this.animator = new BoardAnimator(this.boardView);
         this.boardView.setClickCallback(this.onTileClick.bind(this));
         if (this.popupView) {

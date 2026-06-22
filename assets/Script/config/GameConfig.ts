@@ -19,7 +19,7 @@ export const DEFAULT_GAME_CONFIG: GameConfig = {
     rows: 9,
     cols: 9,
     colors: ["blue", "green", "pink", "red", "yellow"],
-    movesLimit: 37,
+    movesLimit: 20,
     targetScore: 500,
     minClusterSize: 2,
     bombRadius: 1,
