@@ -1,7 +1,7 @@
 {
   "engine": "cocos2d-html5",
   "packages": "packages",
-  "version": "2.4.11",
+  "version": "2.4.15",
   "name": "TapClapBlast",
   "id": "1f8a1911-a3bd-473e-b05d-060ce1ebd3dd",
   "isNew": false,

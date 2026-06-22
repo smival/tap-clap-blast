@@ -6,21 +6,27 @@ const { ccclass, property } = cc._decorator;
 @ccclass
 export default class PopupView extends cc.Component {
     @property(cc.Node) panel: cc.Node = null;
-    @property(cc.Sprite) image: cc.Sprite = null;
-    @property(cc.SpriteFrame) winFrame: cc.SpriteFrame = null;
-    @property(cc.SpriteFrame) loseFrame: cc.SpriteFrame = null;
+    @property(cc.Node) winNode: cc.Node = null;
+    @property(cc.Node) loseNode: cc.Node = null;
     @property(cc.Button) restartButton: cc.Button = null;
 
     private restartCallback: () => void = null;
 
-    onLoad(): void {
+    protected start() {
         this.node.active = false;
+        if (this.winNode) {
+            this.winNode.active = false;
+        }
+        if (this.loseNode) {
+            this.loseNode.active = false;
+        }
         // Fields are wired in the editor; guard so a half-built scene still runs.
         if (this.restartButton) {
             this.restartButton.node.on("click", () => {
                 if (this.restartCallback) {
                     this.restartCallback();
                 }
+                this.hide();
             });
         }
     }
@@ -30,20 +36,26 @@ export default class PopupView extends cc.Component {
     }
 
     show(status: GameStatus): void {
-        if (this.image) {
-            this.image.spriteFrame = status === "win" ? this.winFrame : this.loseFrame;
-        }
         this.node.active = true;
+        if (this.winNode) {
+            this.winNode.active = status === "win";
+        }
+        if (this.loseNode) {
+            this.loseNode.active = status !== "win";
+        }
         if (this.panel) {
-            this.panel.scale = 0.8;
-            this.panel.opacity = 0;
-            cc.tween(this.panel)
-                .to(0.25, { scale: 1, opacity: 255 }, { easing: "backOut" })
-                .start();
+            this.panel.scale = 1;
+            this.panel.opacity = 255;
         }
     }
 
     hide(): void {
         this.node.active = false;
+        if (this.winNode) {
+            this.winNode.active = false;
+        }
+        if (this.loseNode) {
+            this.loseNode.active = false;
+        }
     }
 }

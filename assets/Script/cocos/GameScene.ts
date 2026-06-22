@@ -48,9 +48,6 @@ export default class GameScene extends cc.Component {
         const snapshot = this.controller.startNewGame();
         this.boardView.renderSnapshot(snapshot);
         this.refreshHud(snapshot);
-        if (this.popupView) {
-            this.popupView.hide();
-        }
     }
 
     private onRestart(): void {
@@ -74,9 +71,6 @@ export default class GameScene extends cc.Component {
         }
         const result = this.controller.handleTileClick(pos);
         if (!result.valid) {
-            if (result.failReason) {
-                cc.warn("Move rejected:", result.failReason);
-            }
             return;
         }
         this.busy = true;
