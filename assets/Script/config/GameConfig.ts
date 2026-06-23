@@ -21,7 +21,7 @@ export const DEFAULT_GAME_CONFIG: GameConfig = {
     colors: ["blue", "green", "pink", "red", "yellow"],
     movesLimit: 20,
     targetScore: 500,
-    minClusterSize: 2,
+    minClusterSize: 3,
     bombRadius: 1,
     teleportCount: 5,
     bombCount: 3,

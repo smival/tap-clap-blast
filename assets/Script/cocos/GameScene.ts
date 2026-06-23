@@ -32,9 +32,6 @@ export default class GameScene extends cc.Component {
         }
         this.animator = new BoardAnimator(this.boardView);
         this.boardView.setClickCallback(this.onTileClick.bind(this));
-        if (this.popupView) {
-            this.popupView.setRestartCallback(this.onRestart.bind(this));
-        }
         if (this.boosterPanel) {
             this.boosterPanel.setCallbacks(
                 () => this.onBoosterActivate("bomb"),
@@ -46,6 +43,9 @@ export default class GameScene extends cc.Component {
 
     private startGame(): void {
         const snapshot = this.controller.startNewGame();
+        if (this.popupView) {
+            this.popupView.hide();
+        }
         this.boardView.renderSnapshot(snapshot);
         this.refreshHud(snapshot);
     }
@@ -53,6 +53,26 @@ export default class GameScene extends cc.Component {
     private onRestart(): void {
         this.busy = false;
         this.startGame();
+    }
+
+    private async onContinueAfterNoMoves(): Promise<void> {
+        if (this.busy) {
+            return;
+        }
+
+        if (this.popupView) {
+            this.popupView.hide();
+        }
+
+        this.busy = true;
+        const result = this.controller.continueAfterNoMoves();
+        await this.animator.animate(result);
+        this.refreshHud(result.snapshot);
+        this.boardView.setSelectedCell(result.snapshot.selected);
+
+        this.showPopupForStatus(result.snapshot);
+
+        this.busy = false;
     }
 
     private onBoosterActivate(mode: "bomb" | "teleport"): void {
@@ -71,16 +91,28 @@ export default class GameScene extends cc.Component {
         }
         const result = this.controller.handleTileClick(pos);
         if (!result.valid) {
+            console.log("MoveFailReason", result.failReason);
             return;
         }
         this.busy = true;
         await this.animator.animate(result);
         this.refreshHud(result.snapshot);
         this.boardView.setSelectedCell(result.snapshot.selected);
-        if (result.snapshot.status !== "playing" && this.popupView) {
-            this.popupView.show(result.snapshot.status);
-        }
+        this.showPopupForStatus(result.snapshot);
         this.busy = false;
+    }
+
+    private showPopupForStatus(snapshot: GameSnapshot): void {
+        if (!this.popupView) {
+            return;
+        }
+        if (snapshot.status === "win") {
+            this.popupView.showWin(this.onRestart.bind(this));
+        } else if (snapshot.status === "lose") {
+            this.popupView.showLose(this.onRestart.bind(this));
+        } else if (snapshot.status === "noMoves") {
+            this.popupView.showNoMoves(snapshot.remainingShuffles, this.onContinueAfterNoMoves.bind(this));
+        }
     }
 
     private refreshHud(snapshot: GameSnapshot): void {

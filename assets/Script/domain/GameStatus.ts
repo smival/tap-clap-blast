@@ -1,2 +1,2 @@
 // High level game state.
-export type GameStatus = "playing" | "win" | "lose";
+export type GameStatus = "playing" | "noMoves" | "win" | "lose";

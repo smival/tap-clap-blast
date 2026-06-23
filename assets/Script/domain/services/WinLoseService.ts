@@ -6,8 +6,11 @@ export class WinLoseService {
         if (score >= targetScore) {
             return "win";
         }
-        if (movesLeft <= 0 || !hasMoves) {
+        if (movesLeft <= 0) {
             return "lose";
+        }
+        if (!hasMoves) {
+            return "noMoves";
         }
         return "playing";
     }

@@ -1,61 +1,96 @@
-import { GameStatus } from "../domain/GameStatus";
-
 const { ccclass, property } = cc._decorator;
 
-// Win/lose popup with a fade + scale animation and a restart button.
 @ccclass
 export default class PopupView extends cc.Component {
-    @property(cc.Node) panel: cc.Node = null;
-    @property(cc.Node) winNode: cc.Node = null;
-    @property(cc.Node) loseNode: cc.Node = null;
-    @property(cc.Button) restartButton: cc.Button = null;
+    @property(cc.Node)
+    panel: cc.Node = null;
 
-    private restartCallback: () => void = null;
+    @property(cc.Label)
+    titleLabel: cc.Label = null;
 
-    protected start() {
-        this.node.active = false;
-        if (this.winNode) {
-            this.winNode.active = false;
-        }
-        if (this.loseNode) {
-            this.loseNode.active = false;
-        }
-        // Fields are wired in the editor; guard so a half-built scene still runs.
-        if (this.restartButton) {
-            this.restartButton.node.on("click", () => {
-                if (this.restartCallback) {
-                    this.restartCallback();
+    @property(cc.Label)
+    messageLabel: cc.Label = null;
+
+    @property(cc.Button)
+    actionButton: cc.Button = null;
+
+    private actionCallback: () => void = null;
+    private buttonLabel: cc.Label = null;
+
+    protected start(): void {
+        if (this.actionButton) {
+            this.buttonLabel = this.actionButton.getComponentInChildren(cc.Label);
+
+            this.actionButton.node.on("click", () => {
+                if (this.actionCallback) {
+                    this.actionCallback();
                 }
-                this.hide();
             });
         }
+
+        this.hide();
     }
 
-    setRestartCallback(cb: () => void): void {
-        this.restartCallback = cb;
+    public showWin(cb: () => void): void {
+        this.show({
+            title: "Победа!",
+            message: "Ты молодец",
+            buttonText: "Рестарт!",
+            callback: cb,
+        });
     }
 
-    show(status: GameStatus): void {
-        this.node.active = true;
-        if (this.winNode) {
-            this.winNode.active = status === "win";
-        }
-        if (this.loseNode) {
-            this.loseNode.active = status !== "win";
-        }
+    public showLose(cb: () => void): void {
+        this.show({
+            title: "Поражение",
+            message: "Попробуй ещё разок",
+            buttonText: "Рестарт!",
+            callback: cb,
+        });
+    }
+
+    public showNoMoves(remainingShuffles: number, cb: () => void): void {
+        this.show({
+            title: "Нет ходов",
+            message: `Поле перемешано.\nОсталось шафлов: ${remainingShuffles}`,
+            buttonText: "Продолжить",
+            callback: cb,
+        });
+    }
+
+    public hide(): void {
         if (this.panel) {
-            this.panel.scale = 1;
-            this.panel.opacity = 255;
+            this.panel.active = false;
         }
+
+        this.actionCallback = null;
     }
 
-    hide(): void {
-        this.node.active = false;
-        if (this.winNode) {
-            this.winNode.active = false;
+    private show(params: {
+        title: string;
+        message: string;
+        buttonText: string;
+        callback: () => void;
+    }): void {
+        if (this.panel) {
+            this.panel.active = true;
+            this.panel.opacity = 255;
+            this.panel.scale = 1;
+            this.panel.zIndex = 10000;
         }
-        if (this.loseNode) {
-            this.loseNode.active = false;
+
+        if (this.titleLabel) {
+            this.titleLabel.string = params.title;
         }
+
+        if (this.messageLabel) {
+            this.messageLabel.string = params.message;
+        }
+
+        if (this.buttonLabel) {
+            this.buttonLabel.string = params.buttonText;
+        }
+
+        this.actionCallback = params.callback;
     }
 }

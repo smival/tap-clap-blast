@@ -46,6 +46,7 @@ export interface GameSnapshot {
     activeBooster: BoosterMode;
     selected: Position | null;
     shuffleCount: number;
+    remainingShuffles: number;
     status: GameStatus;
 }
 

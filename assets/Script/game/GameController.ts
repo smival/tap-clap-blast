@@ -13,7 +13,6 @@ import { SpawnService } from "../domain/services/SpawnService";
 import { ScoreService } from "../domain/services/ScoreService";
 import { BoosterService } from "../domain/services/BoosterService";
 import { ShuffleService } from "../domain/services/ShuffleService";
-import { WinLoseService } from "../domain/services/WinLoseService";
 
 // Application layer: owns game state and orchestrates a move.
 // Knows the rules, but nothing about Cocos nodes.
@@ -30,7 +29,6 @@ export class GameController {
     private readonly score: ScoreService;
     private readonly booster = new BoosterService();
     private shuffler: ShuffleService;
-    private readonly winLose = new WinLoseService();
 
     private board: BoardModel;
     private scoreValue = 0;
@@ -53,10 +51,7 @@ export class GameController {
     }
 
     startNewGame(): GameSnapshot {
-        this.board = new BoardModel(this.config.rows, this.config.cols);
-        this.board.forEachCell((_, pos) => {
-            this.board.setTile(pos, this.factory.createRandomTile());
-        });
+        this.board = this.generatePlayableBoard();
         this.scoreValue = 0;
         this.movesLeft = this.config.movesLimit;
         this.bombCount = this.config.bombCount;
@@ -65,7 +60,35 @@ export class GameController {
         this.selected = null;
         this.shuffleCount = 0;
         this.status = "playing";
+        this.logRemainingShuffles();
         return this.getSnapshot();
+    }
+
+    continueAfterNoMoves(): MoveResult {
+        if (this.status !== "noMoves") {
+            return this.snapshotResult();
+        }
+
+        if (this.shuffleCount >= this.config.maxShuffleCount) {
+            this.status = "lose";
+            return this.snapshotResult();
+        }
+
+        const shuffled = this.shuffler.shuffle(this.board);
+        this.shuffleCount++;
+        this.logRemainingShuffles();
+        const hasMoves = this.clusterFinder.hasAvailableMoves(this.board, this.config.minClusterSize);
+        this.status = this.resolveStatus(hasMoves);
+
+        return {
+            valid: true,
+            removed: [],
+            moved: [],
+            spawned: [],
+            shuffled,
+            scoreDelta: 0,
+            snapshot: this.getSnapshot(),
+        };
     }
 
     handleTileClick(pos: Position): MoveResult {
@@ -119,6 +142,7 @@ export class GameController {
             activeBooster: this.activeBooster,
             selected: this.selected ? { row: this.selected.row, col: this.selected.col } : null,
             shuffleCount: this.shuffleCount,
+            remainingShuffles: Math.max(this.config.maxShuffleCount - this.shuffleCount, 0),
             status: this.status,
         };
     }
@@ -198,33 +222,49 @@ export class GameController {
     // Recomputes available moves (with auto-shuffle) and final status.
     private finalize(scoreDelta: number): MoveResult {
         let hasMoves = this.clusterFinder.hasAvailableMoves(this.board, this.config.minClusterSize);
-        let shuffled: TileMove[] | undefined;
-
-        if (!hasMoves && this.scoreValue < this.config.targetScore && this.movesLeft > 0) {
-            shuffled = [];
-            while (!hasMoves && this.shuffleCount < this.config.maxShuffleCount) {
-                this.shuffleCount++;
-                shuffled = shuffled.concat(this.shuffler.shuffle(this.board));
-                hasMoves = this.clusterFinder.hasAvailableMoves(this.board, this.config.minClusterSize);
-            }
-        }
-
-        this.status = this.winLose.getStatus(
-            this.scoreValue,
-            this.config.targetScore,
-            this.movesLeft,
-            hasMoves,
-        );
+        this.status = this.resolveStatus(hasMoves);
 
         return {
             valid: true,
             removed: [],
             moved: [],
             spawned: [],
-            shuffled,
+            shuffled: undefined,
             scoreDelta,
             snapshot: this.getSnapshot(),
         };
+    }
+
+    private resolveStatus(hasMoves: boolean): GameStatus {
+        if (this.scoreValue >= this.config.targetScore) {
+            return "win";
+        }
+        if (this.movesLeft <= 0) {
+            return "lose";
+        }
+        if (!hasMoves) {
+            return this.shuffleCount < this.config.maxShuffleCount ? "noMoves" : "lose";
+        }
+        return "playing";
+    }
+
+    private generatePlayableBoard(): BoardModel {
+        let attempt = 1;
+        while (true) {
+            console.log(`try to generate the field #${attempt}`);
+            const board = new BoardModel(this.config.rows, this.config.cols);
+            board.forEachCell((_, pos) => {
+                board.setTile(pos, this.factory.createRandomTile());
+            });
+            if (this.clusterFinder.hasAvailableMoves(board, this.config.minClusterSize)) {
+                return board;
+            }
+            attempt++;
+        }
+    }
+
+    private logRemainingShuffles(): void {
+        console.log("RemainingShuffles", this.getSnapshot().remainingShuffles);
     }
 
     private snapshotResult(): MoveResult {
