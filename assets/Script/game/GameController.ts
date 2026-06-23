@@ -4,7 +4,7 @@ import { BoardModel } from "../domain/BoardModel";
 import { Position, positionsEqual } from "../domain/Position";
 import { BoosterMode } from "../domain/BoosterMode";
 import { GameStatus } from "../domain/GameStatus";
-import { GameSnapshot, MoveResult, MoveFailReason, TileMove } from "../domain/results";
+import { GameSnapshot, MoveResult, MoveFailReason } from "../domain/results";
 import { TileFactory } from "../domain/services/TileFactory";
 import { ClusterFinder } from "../domain/services/ClusterFinder";
 import { BoardMutator } from "../domain/services/BoardMutator";

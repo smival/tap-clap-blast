@@ -22,7 +22,7 @@ export class TileFactory {
         return this.createTile(this.randomColor());
     }
 
-    randomColor(): TileColor {
+    private randomColor(): TileColor {
         return this.rng.pick(this.colors as TileColor[]);
     }
 }

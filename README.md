@@ -13,7 +13,8 @@
 - Гравитация и рефилл (тайлы падают вниз, пустые клетки заполняются сверху)
 - Бустер «Бомба» — сжигает тайлы в радиусе R вокруг клика
 - Бустер «Телепорт» — меняет два выбранных тайла местами
-- Авто-перемешивание поля до 3 раз, если нет возможных ходов (затем проигрыш)
+- Гарантированно играбельное начальное поле: генерируется до тех пор, пока не найдётся хотя бы один валидный кластер
+- Механика Shuffle: при отсутствии ходов показывается попап — игрок может продолжить (поле перемешивается), лимит 3 шафла; исчерпав лимит — проигрыш
 - Детерминированная генерация через числовой seed (параметр `?seed=` в URL)
 - Разделение игровой логики и отображения
 - Web-сборка для десктопа и мобильных браузеров
@@ -40,12 +41,40 @@
 assets/Script/
   config/   GameConfig.ts
   domain/   модели + results + services/ (ClusterFinder, BoardMutator, GravityService,
-            SpawnService, ScoreService, BoosterService, ShuffleService, WinLoseService, TileFactory)
+            SpawnService, ScoreService, BoosterService, ShuffleService, TileFactory)
   game/     GameController.ts
   util/     SeededRandom.ts, SeedService.ts
   cocos/    GameScene, BoardView, TileView, BoardAnimator, HudView,
             BoosterPanelView, PopupView, AssetRefs, GridLayout
 ```
+
+## Механика Shuffle (перемешивание)
+
+Если после хода на поле не остаётся ни одного кластера размером ≥ `minClusterSize`:
+
+1. Игра переходит в состояние `noMoves` и **приостанавливается**.
+2. Отображается попап «Нет ходов» с количеством оставшихся перемешиваний.
+3. Игрок нажимает «Продолжить» — вызывается `GameController.continueAfterNoMoves()`.
+4. Все тайлы перемешиваются по алгоритму Фишера–Йейтса (`ShuffleService`), счётчик `shuffleCount++`.
+5. После перемешивания снова проверяется наличие ходов; если ходов по-прежнему нет — попап показывается снова.
+6. Исчерпав лимит (`maxShuffleCount = 3`) — игра заканчивается поражением.
+
+### Генерация начального поля
+
+При старте игры `generatePlayableBoard()` генерирует случайные поля в цикле до тех пор, пока
+`ClusterFinder.hasAvailableMoves()` не вернёт `true`. Это гарантирует, что первый ход
+всегда возможен независимо от `minClusterSize`.
+
+```
+while (true) {
+    fill board randomly
+    if (hasAvailableMoves) return board   // done
+    // else retry
+}
+```
+
+При высоком `minClusterSize` (например, 20) может потребоваться несколько тысяч попыток —
+в консоль выводится `try to generate the field #N`.
 
 ## Правила бустеров
 
